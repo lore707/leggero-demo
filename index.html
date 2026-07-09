@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leggero — Operational Engine · Concept</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3EEE2;      /* warm ivory canvas */
+  --card:#FFFEFA;       /* raised paper — near white for contrast */
+  --ink:#0D0B08;        /* true near-black */
+  --ink-soft:#2E2A22;   /* secondary text — dark, fully readable */
+  --gold:#7D5A1E;       /* brass accent — darker, readable on ivory */
+  --gold-pale:#EFE6D2;  /* icon circles */
+  --rule:#B8AD93;       /* hairlines — visible */
+  --night:#14110C;      /* machine-layer panels */
+  --ok:#2F5B41;
+  --serif:'Playfair Display', Georgia, serif;
+  --sans:'Inter', -apple-system, sans-serif;
+  --mono:'IBM Plex Mono', ui-monospace, monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+
+/* ================= frame ================= */
+.frame{height:100vh;display:flex;flex-direction:column}
+
+/* ================= top rail ================= */
+.rail{
+  flex:0 0 auto;
+  display:flex;align-items:baseline;justify-content:space-between;
+  padding:26px 52px 0;gap:30px;
+  border-bottom:1px solid var(--rule);
+  padding-bottom:18px;
+}
+.brand{
+  font-family:var(--mono);font-size:11px;font-weight:500;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--ink);
+  white-space:nowrap;
+}
+.rail-right{
+  font-family:var(--mono);font-size:11px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--ink-soft);white-space:nowrap;
+}
+.rail-right b{color:var(--gold);font-weight:500}
+.steps{
+  display:flex;gap:0;flex:1;max-width:760px;justify-content:center;
+}
+.step-n{
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;
+  color:#6B6252;background:none;border:none;cursor:pointer;
+  padding:4px 13px;position:relative;transition:color .2s ease;
+}
+.step-n:hover{color:var(--ink)}
+.step-n:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.step-n.done{color:var(--ink-soft)}
+.step-n.active{color:var(--gold);font-weight:500}
+.step-n.active::after{
+  content:'';position:absolute;left:13px;right:13px;bottom:-19px;
+  height:2px;background:var(--gold);
+}
+
+/* ================= stage ================= */
+.stage{flex:1;position:relative;overflow:hidden}
+.screen{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  padding:24px 52px 36px;
+  opacity:0;transform:translateX(26px);pointer-events:none;
+  transition:opacity .5s ease,transform .5s ease;
+  overflow-y:auto;
+}
+.screen.active{opacity:1;transform:translateX(0);pointer-events:auto}
+.screen.exit-left{transform:translateX(-26px)}
+.inner{width:100%;max-width:980px;margin:auto}
+
+/* ================= stage header (editorial) ================= */
+.stage-head{
+  display:flex;align-items:baseline;gap:22px;
+  border-bottom:2px solid var(--ink);
+  padding-bottom:14px;margin-bottom:30px;
+}
+.stage-num{
+  font-family:var(--mono);font-size:13px;color:var(--gold);
+  letter-spacing:.08em;flex:0 0 auto;
+}
+.stage-title{
+  font-family:var(--serif);font-weight:500;
+  font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.01em;
+}
+.stage-verb{
+  font-family:var(--serif);font-style:italic;font-size:clamp(19px,2vw,24px);
+  color:var(--gold);margin-left:auto;flex:0 0 auto;
+}
+.stage-sub{
+  font-size:16.5px;color:var(--ink-soft);max-width:640px;margin-bottom:30px;
+}
+.stage-sub strong{color:var(--ink);font-weight:600}
+
+/* ================= cover ================= */
+.cover-kicker{
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.24em;
+  text-transform:uppercase;color:var(--gold);margin-bottom:26px;
+}
+.cover-title{
+  font-family:var(--serif);font-weight:500;
+  font-size:clamp(48px,7vw,84px);line-height:1.02;letter-spacing:-.015em;
+  margin-bottom:12px;
+}
+.cover-title em{font-style:italic;font-weight:400}
+.cover-rule{width:64px;height:2px;background:var(--gold);margin:26px 0}
+.cover-sub{
+  font-size:18px;color:var(--ink-soft);max-width:560px;margin-bottom:38px;
+}
+.cover-flow{
+  display:flex;flex-wrap:wrap;gap:6px 0;align-items:center;
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-soft);
+  margin-top:40px;padding-top:24px;border-top:1px solid var(--rule);
+}
+.cover-flow .v{color:var(--ink);font-weight:500}
+.cover-flow .arr{color:var(--gold);margin:0 10px}
+
+/* ================= buttons ================= */
+.btn{
+  font-family:var(--sans);font-weight:600;font-size:14.5px;letter-spacing:.03em;
+  padding:14px 30px;border:none;border-radius:0;
+  cursor:pointer;background:var(--ink);color:var(--card);
+  transition:background .2s ease,transform .12s ease;
+}
+.btn:hover{background:var(--gold)}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible{outline:2.5px solid var(--gold);outline-offset:3px}
+
+/* ================= icon circle ================= */
+.ico{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--gold-pale);
+  display:flex;align-items:center;justify-content:center;
+  flex:0 0 auto;
+}
+.ico svg{width:19px;height:19px;stroke:var(--gold);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ================= card ================= */
+.card{
+  background:var(--card);
+  border:1px solid var(--rule);
+  padding:36px 42px;
+  box-shadow:0 1px 0 rgba(23,20,16,.04);
+}
+
+/* ================= 01 brief ================= */
+.form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;margin-bottom:28px}
+.field label{
+  display:block;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:9px;
+}
+.field .val{
+  font-family:var(--serif);font-size:22px;font-weight:500;
+  padding-bottom:10px;border-bottom:1.5px solid var(--ink);
+}
+.chips-label{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-soft);margin-bottom:13px;
+}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:32px}
+.chip{
+  font-size:14px;font-weight:500;padding:9px 18px;
+  border-radius:999px;border:1.5px solid var(--ink);
+  background:transparent;cursor:pointer;font-family:var(--sans);color:var(--ink);
+  transition:all .18s ease;
+}
+.chip:focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
+.chip.on{background:var(--ink);color:var(--card)}
+
+/* ================= 02 organize — record ================= */
+.record{max-width:640px}
+.rec-head{
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-soft);
+  border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:6px;
+}
+.rec-head b{color:var(--gold);font-weight:500}
+.rec-row{
+  display:flex;justify-content:space-between;gap:20px;
+  padding:13px 0;border-bottom:1px solid var(--rule);
+  opacity:0;transform:translateY(6px);
+  transition:opacity .4s ease,transform .4s ease;
+}
+.rec-row.show{opacity:1;transform:translateY(0)}
+.rec-row .k{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);padding-top:4px}
+.rec-row .v{font-family:var(--serif);font-size:19px;font-weight:500;text-align:right}
+.rec-meta{
+  font-family:var(--mono);font-size:11.5px;color:var(--gold);
+  padding-top:16px;letter-spacing:.06em;
+  opacity:0;transition:opacity .5s ease .15s;
+}
+.rec-meta.show{opacity:1}
+
+/* ================= 03 suggest ================= */
+.sugg-list{max-width:720px}
+.sugg{
+  display:flex;align-items:center;gap:20px;
+  padding:17px 0;border-bottom:1px solid var(--rule);
+  opacity:0;transform:translateY(6px);
+  transition:opacity .4s ease,transform .4s ease;
+}
+.sugg.show{opacity:1;transform:translateY(0)}
+.sugg .name{font-family:var(--serif);font-size:21px;font-weight:500}
+.sugg .why{font-family:var(--mono);font-size:11.5px;color:var(--gold);letter-spacing:.05em;margin-top:3px}
+.sugg-tag{
+  margin-left:auto;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);
+  border:1px solid var(--rule);padding:5px 11px;flex:0 0 auto;
+}
+
+/* ================= 04 refine — curation ================= */
+.cur{max-width:760px}
+.cur-item{
+  display:flex;align-items:center;gap:20px;
+  padding:15px 0;border-bottom:1px solid var(--rule);
+  transition:opacity .3s ease;
+}
+.cur-item .name{font-family:var(--serif);font-size:20px;font-weight:500}
+.cur-item .sub{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);margin-top:2px}
+.cur-actions{margin-left:auto;display:flex;gap:9px;flex:0 0 auto}
+.mini{
+  width:38px;height:38px;border-radius:50%;
+  border:1.5px solid var(--ink);background:transparent;cursor:pointer;
+  font-size:15px;color:var(--ink);
+  display:flex;align-items:center;justify-content:center;
+  transition:all .18s ease;
+}
+.mini:focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
+.mini.yes:hover{background:var(--ok);border-color:var(--ok);color:#fff}
+.mini.no:hover{background:var(--gold);border-color:var(--gold);color:#fff}
+.cur-item.approved .name::after{
+  content:'— confirmed';font-family:var(--mono);font-size:11px;
+  color:var(--ok);margin-left:12px;letter-spacing:.08em;
+}
+.cur-item.approved .mini{opacity:.25;pointer-events:none}
+.cur-item.cut{opacity:.35}
+.cur-item.cut .name{text-decoration:line-through}
+.cur-item.cut .mini{opacity:.25;pointer-events:none}
+.cur-quote{
+  font-family:var(--serif);font-style:italic;font-size:18px;
+  color:var(--ink-soft);margin-top:26px;
+}
+
+/* ================= 05 confirm ================= */
+.proposal{max-width:640px;position:relative}
+.prop-title{
+  font-family:var(--serif);font-size:26px;font-weight:600;margin-bottom:4px;
+}
+.prop-sub{font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:22px}
+.prop-line{
+  display:flex;justify-content:space-between;gap:16px;
+  padding:11px 0;border-bottom:1px solid var(--rule);font-size:15px;
+}
+.prop-line .r{font-family:var(--serif);font-weight:500;font-size:16.5px}
+.prop-total{
+  display:flex;justify-content:space-between;padding:16px 0 0;
+  font-family:var(--serif);font-size:22px;font-weight:600;
+}
+.stamp{
+  position:absolute;top:22px;right:26px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--ok);border:2px solid var(--ok);padding:8px 14px;
+  transform:rotate(6deg);opacity:0;transition:all .45s cubic-bezier(.2,1.4,.4,1);
+}
+.stamp.show{opacity:1;transform:rotate(-4deg)}
+
+/* ================= 06 execute — night log ================= */
+.log{
+  background:var(--night);padding:36px 42px;max-width:720px;
+  font-family:var(--mono);font-size:15px;color:#D8D1C0;
+}
+.log-line{
+  display:flex;align-items:baseline;gap:16px;padding:10px 0;
+  opacity:0;transform:translateY(6px);
+  transition:opacity .4s ease,transform .4s ease;
+}
+.log-line.show{opacity:1;transform:translateY(0)}
+.log-line .tick{color:#8FBF9F;flex:0 0 auto}
+.log-line strong{color:#F6F2E9;font-weight:500}
+.log-line .t{color:#9A9280;margin-left:auto;font-size:12px;flex:0 0 auto}
+.log-meta{
+  margin-top:20px;padding-top:18px;border-top:1px solid rgba(246,242,233,.2);
+  font-size:12.5px;color:#B5AC97;letter-spacing:.04em;
+  opacity:0;transition:opacity .5s ease .2s;
+}
+.log-meta.show{opacity:1}
+
+/* ================= 07 coordinate — dashboard ================= */
+.dash{display:grid;grid-template-columns:1.1fr 1fr .85fr;gap:22px}
+.panel{background:var(--card);border:1px solid var(--rule);padding:26px 28px}
+.panel h3{
+  font-family:var(--mono);font-size:10.5px;font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--gold);
+  border-bottom:1px solid var(--rule);padding-bottom:11px;margin-bottom:15px;
+}
+.task{display:flex;align-items:center;gap:12px;padding:9px 0;font-size:15px;font-weight:500}
+.task .st{
+  width:18px;height:18px;border-radius:50%;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;font-size:10px;
+}
+.task.done .st{background:var(--ok);color:#fff}
+.task.pend .st{border:1.5px dashed var(--ink-soft)}
+.task.pend{color:var(--ink-soft);font-weight:400}
+.tl-item{display:flex;gap:15px;padding:8px 0;font-size:14.5px}
+.tl-item .d{font-family:var(--mono);font-size:11.5px;color:var(--gold);flex:0 0 46px;padding-top:2px}
+.stat{padding:13px 0;border-bottom:1px solid var(--rule)}
+.stat:last-child{border-bottom:none}
+.stat .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+.stat .num{font-family:var(--serif);font-size:30px;font-weight:600;margin-top:2px}
+.stat .num small{font-size:14px;color:var(--ink-soft);font-family:var(--sans);font-weight:400}
+
+/* ================= 08 remember ================= */
+.quote{
+  font-family:var(--serif);font-style:italic;font-weight:500;
+  font-size:clamp(26px,3.4vw,38px);line-height:1.25;max-width:700px;margin-bottom:14px;
+}
+.quote-by{
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-soft);margin-bottom:40px;
+}
+.crm{background:var(--card);border:1px solid var(--rule);padding:28px 32px;max-width:600px}
+.crm-head{
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-soft);display:flex;justify-content:space-between;
+  border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:18px;
+}
+.crm-head .ok-tag{color:var(--ok)}
+.crm-chips{display:flex;flex-wrap:wrap;gap:9px}
+.crm-chip{
+  font-size:13.5px;font-weight:600;padding:8px 16px;border-radius:999px;
+  background:var(--gold-pale);color:#5C420F;border:1px solid #C9B98E;
+  opacity:0;transform:scale(.92);transition:all .35s ease;
+}
+.crm-chip.show{opacity:1;transform:scale(1)}
+
+/* ================= closing ================= */
+.two-col{
+  display:grid;grid-template-columns:1fr 1fr;
+  border:1px solid var(--rule);margin-bottom:44px;overflow:hidden;
+}
+.tc{padding:34px 38px}
+.tc.human{background:var(--card)}
+.tc.machine{background:var(--night);color:#D8D1C0}
+.tc h3{
+  font-family:var(--mono);font-size:10.5px;font-weight:500;
+  letter-spacing:.18em;text-transform:uppercase;margin-bottom:20px;
+}
+.tc.human h3{color:var(--gold)}
+.tc.machine h3{color:#8FBF9F}
+.tc.human li{font-family:var(--serif);font-size:21px;font-weight:500;list-style:none;padding:8px 0}
+.tc.machine li{font-family:var(--mono);font-size:14px;list-style:none;padding:9px 0}
+.closing-motto{
+  font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--gold);text-align:center;margin-bottom:14px;
+}
+.closing-line{
+  font-family:var(--serif);font-style:italic;font-weight:500;
+  font-size:clamp(30px,4vw,46px);text-align:center;
+}
+
+/* ================= footer ================= */
+.foot{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:16px 52px 22px;gap:20px;border-top:1px solid var(--rule);
+}
+.disclaimer{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-soft);
+}
+.nav-btns{display:flex;gap:10px}
+.nav-btn{
+  width:44px;height:44px;border-radius:50%;
+  border:1.5px solid var(--ink);background:transparent;cursor:pointer;
+  font-size:17px;color:var(--ink);transition:all .2s ease;
+}
+.nav-btn:hover{background:var(--ink);color:var(--card)}
+.nav-btn:focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
+.nav-btn:disabled{opacity:.25;cursor:default}
+.nav-btn:disabled:hover{background:transparent;color:var(--ink)}
+
+@media (max-width:860px){
+  .form-grid{grid-template-columns:1fr}
+  .dash{grid-template-columns:1fr}
+  .two-col{grid-template-columns:1fr}
+  .screen{padding:18px 24px 30px;align-items:flex-start}
+  .steps{display:none}
+  .rail,.foot{padding-left:24px;padding-right:24px}
+  .stage-head{flex-wrap:wrap}
+  .stage-verb{margin-left:0;width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+  .rec-row,.rec-meta,.sugg,.log-line,.log-meta,.crm-chip,.stamp{opacity:1!important;transform:none!important}
+}
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <header class="rail">
+    <div class="brand">Leggero Experiences</div>
+    <nav class="steps" aria-label="Workflow stages">
+      <button class="step-n" data-go="1">01</button>
+      <button class="step-n" data-go="2">02</button>
+      <button class="step-n" data-go="3">03</button>
+      <button class="step-n" data-go="4">04</button>
+      <button class="step-n" data-go="5">05</button>
+      <button class="step-n" data-go="6">06</button>
+      <button class="step-n" data-go="7">07</button>
+      <button class="step-n" data-go="8">08</button>
+    </nav>
+    <div class="rail-right">Operational Engine · <b>Concept</b></div>
+  </header>
+
+  <main class="stage">
+
+    <!-- COVER -->
+    <section class="screen active" data-i="0">
+      <div class="inner">
+        <div class="cover-kicker">Concept Prototype · Simulated Data · Hypotheses to Validate Together</div>
+        <div class="cover-title">Operational<br><em>Engine</em></div>
+        <div class="cover-rule"></div>
+        <p class="cover-sub">How information could flow <em style="font-family:var(--serif)">behind</em> every Leggero experience — collected once, organised centrally, reused everywhere. Eight stages, one principle: <strong style="color:var(--ink)">automate the repetitive, protect the human.</strong></p>
+        <button class="btn" data-next>Enter the engine&ensp;→</button>
+        <div class="cover-flow">
+          <span class="v">Collect</span><span class="arr">→</span>
+          <span class="v">Organize</span><span class="arr">→</span>
+          <span class="v">Suggest</span><span class="arr">→</span>
+          <span class="v">Refine</span><span class="arr">→</span>
+          <span class="v">Confirm</span><span class="arr">→</span>
+          <span class="v">Execute</span><span class="arr">→</span>
+          <span class="v">Coordinate</span><span class="arr">→</span>
+          <span class="v">Remember</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 COLLECT -->
+    <section class="screen" data-i="1">
+      <div class="inner">
+        <div class="stage-head">
+          <span class="stage-num">01</span>
+          <span class="stage-title">Travel Brief</span>
+          <span class="stage-verb">Collect</span>
+        </div>
+        <p class="stage-sub">The guest shares preferences, interests, budget and travel details through <strong>one structured brief</strong> — instead of scattered emails and DMs.</p>
+        <div class="card">
+          <div class="form-grid">
+            <div class="field"><label>Travel dates</label><div class="val">14 – 19 Oct 2026</div></div>
+            <div class="field"><label>Guests</label><div class="val">2</div></div>
+            <div class="field"><label>Budget</label><div class="val">€ 12,000</div></div>
+          </div>
+          <div class="chips-label">Interests — tap to toggle</div>
+          <div class="chips">
+            <button class="chip on">Contemporary art</button>
+            <button class="chip on">Architecture</button>
+            <button class="chip">Design</button>
+            <button class="chip on">Gastronomy</button>
+            <button class="chip">Fashion</button>
+            <button class="chip">Music</button>
+          </div>
+          <button class="btn" data-next>Send request</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 ORGANIZE -->
+    <section class="screen" data-i="2">
+      <div class="inner">
+        <div class="stage-head">
+          <span class="stage-num">02</span>
+          <span class="stage-title">Structured Information</span>
+          <span class="stage-verb">Organize</span>
+        </div>
+        <p class="stage-sub">Every answer lands as data — <strong>stored once, in one central place</strong>, ready to be reused through the whole journey. Nobody re-types anything, ever.</p>
+        <div class="card record">
+          <div class="rec-head"><span>Client record — Guest #214</span><b>created automatically</b></div>
+          <div class="rec-row"><span class="k">Guest</span><span class="v">H. Eppstein · party of 2</span></div>
+          <div class="rec-row"><span class="k">Dates</span><span class="v">14 – 19 October 2026</span></div>
+          <div class="rec-row"><span class="k">Budget</span><span class="v">€ 12,000</span></div>
+          <div class="rec-row"><span class="k">Interests</span><span class="v">Contemporary art · Architecture · Gastronomy</span></div>
+          <div class="rec-row"><span class="k">Status</span><span class="v" style="color:var(--gold)">New inquiry → qualified</span></div>
+          <div class="rec-meta" id="recMeta">✓ confirmation email sent · ✓ follow-up scheduled · one source of truth</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 SUGGEST -->
+    <section class="screen" data-i="3">
+      <div class="inner">
+        <div class="stage-head">
+          <span class="stage-num">03</span>
+          <span class="stage-title">AI-Assisted Preparation</span>
+          <span class="stage-verb">Suggest</span>
+        </div>
+        <p class="stage-sub">AI prepares an internal draft by matching the brief with <strong>Leggero's own library of experiences and trusted partners</strong>. A starting point — never a final word.</p>
+        <div class="card sugg-list">
+          <div class="sugg"><div><div class="name">Fondazione Prada — private visit</div><div class="why">matched: contemporary art</div></div><span class="sugg-tag">draft</span></div>
+          <div class="sugg"><div><div class="name">Brera atelier — studio visit with the artist</div><div class="why">matched: contemporary art · architecture</div></div><span class="sugg-tag">draft</span></div>
+          <div class="sugg"><div><div class="name">Chef's table — private dining, seasonal menu</div><div class="why">matched: gastronomy</div></div><span class="sugg-tag">draft</span></div>
+          <div class="sugg"><div><div class="name">Duomo rooftop at noon</div><div class="why">matched: architecture · high season</div></div><span class="sugg-tag">draft</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 REFINE -->
+    <section class="screen" data-i="4">
+      <div class="inner">
+        <div class="stage-head">
+          <span class="stage-num">04</span>
+          <span class="stage-title">Human Curation</span>
+          <span class="stage-verb">Refine</span>
+        </div>
+        <p class="stage-sub">The Travel Designer reviews, enriches and personalises — <strong>local knowledge, trusted relationships, taste</strong>. Approve with ✓, cut with ✕. Try cutting the Duomo at noon.</p>
+        <div class="card cur">
+          <div class="cur-item"><div><div class="name">Fondazione Prada — private visit</div><div class="sub">Day 2 · morning</div></div><div class="cur-actions"><button class="mini yes" aria-label="Approve">✓</button><button class="mini no" aria-label="Cut">✕</button></div></div>
+          <div class="cur-item"><div><div class="name">Brera atelier — studio visit</div><div class="sub">Day 3 · morning · with the artist</div></div><div class="cur-actions"><button class="mini yes" aria-label="Approve">✓</button><button class="mini no" aria-label="Cut">✕</button></div></div>
+          <div class="cur-item"><div><div class="name">Chef's table — private dining</div><div class="sub">Day 3 · evening</div></div><div class="cur-actions"><button class="mini yes" aria-label="Approve">✓</button><button class="mini no" aria-label="Cut">✕</button></div></div>
+          <div class="cur-item"><div><div class="name">Duomo rooftop at noon</div><div class="sub">Day 1 · peak crowds</div></div><div class="cur-actions"><button class="mini yes" aria-label="Approve">✓</button><button class="mini no" aria-label="Cut">✕</button></div></div>
+          <div class="cur-quote">Taste is also what you say <em>no</em> to.</div>
+        </div>
+        <p style="margin-top:24px"><button class="btn" data-next>Build proposal</button></p>
+      </div>
+    </section>
+
+    <!-- 05 CONFIRM -->
+    <section class="screen" data-i="5">
+      <div class="inner">
+        <div class="stage-head">
+          <span class="stage-num">05</span>
+          <span class="stage-title">Proposal &amp; Booking</span>
+          <span class="stage-verb">Confirm</span>
+        </div>
+        <p class="stage-sub">The approved itinerary becomes a <strong>branded proposal in minutes, not hours</strong> — priced from the same data, coherent margins, one click to confirm.</p>
+        <div class="card proposal">
+          <div class="stamp" id="stamp">Deposit received</div>
+          <div class="prop-title">Milan, In Five Movements</div>
+          <div class="prop-sub">Private proposal · H. Eppstein · Oct 2026</div>
+          <div class="prop-line"><span>Fondazione Prada — private visit</span><span class="r">Day 2</span></div>
+          <div class="prop-line"><span>Brera atelier — studio visit</span><span class="r">Day 3</span></div>
+          <div class="prop-line"><span>Chef's table — private dining</span><span class="r">Day 3</span></div>
+          <div class="prop-line"><span>Lake Como — private driver, full day</span><span class="r">Day 4</span></div>
+          <div class="prop-total"><span>Total</span><span>€ 11,800</span></div>
+        </div>
+        <p style="margin-top:24px"><button class="btn" id="guestApprove">Guest approves →</button></p>
+      </div>
+    </section>
+
+    <!-- 06 EXECUTE -->
+    <section class="screen" data-i="6">
+      <div class="inner">
+        <div class="stage-head">
+          <span class="stage-num">06</span>
+          <span class="stage-title">Operational Automation</span>
+          <span class="stage-verb">Execute</span>
+        </div>
+        <p class="stage-sub">On confirmation, the routine wakes up by itself — <strong>tasks, reminders, documents, notifications</strong>. Nobody touched anything.</p>
+        <div class="log" id="log">
+          <div class="log-line"><span class="tick">✓</span><span>Trip project <strong>"Milan · Oct 2026"</strong> activated</span><span class="t">0.4s</span></div>
+          <div class="log-line"><span class="tick">✓</span><span><strong>Production checklist</strong> generated from template</span><span class="t">0.9s</span></div>
+          <div class="log-line"><span class="tick">✓</span><span><strong>4 partners</strong> notified — briefs pre-filled</span><span class="t">1.5s</span></div>
+          <div class="log-line"><span class="tick">✓</span><span><strong>Welcome email</strong> scheduled · T-30 days</span><span class="t">2.0s</span></div>
+          <div class="log-line"><span class="tick">✓</span><span>Documents folder created · <strong>invoice drafted</strong></span><span class="t">2.6s</span></div>
+          <div class="log-meta" id="logMeta">≈ 3 seconds · zero manual steps · nothing forgotten</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 COORDINATE -->
+    <section class="screen" data-i="7">
+      <div class="inner">
+        <div class="stage-head">
+          <span class="stage-num">07</span>
+          <span class="stage-title">Project Coordination</span>
+          <span class="stage-verb">Coordinate</span>
+        </div>
+        <p class="stage-sub">The whole trip lives in <strong>one operational workspace</strong> — the team aligned at a glance, no detail depending on anyone's memory.</p>
+        <div class="dash">
+          <div class="panel">
+            <h3>Production checklist</h3>
+            <div class="task done"><span class="st">✓</span>Partners notified</div>
+            <div class="task done"><span class="st">✓</span>Contracts sent</div>
+            <div class="task done"><span class="st">✓</span>Deposit received</div>
+            <div class="task pend"><span class="st"></span>Driver — awaiting confirmation</div>
+            <div class="task pend"><span class="st"></span>Menu — chef to propose</div>
+          </div>
+          <div class="panel">
+            <h3>Timeline</h3>
+            <div class="tl-item"><span class="d">Day 1</span><span>Arrival · hotel · evening walk, Brera</span></div>
+            <div class="tl-item"><span class="d">Day 2</span><span>Fondazione Prada — private</span></div>
+            <div class="tl-item"><span class="d">Day 3</span><span>Atelier visit · chef's table</span></div>
+            <div class="tl-item"><span class="d">Day 4</span><span>Lake Como — private driver</span></div>
+            <div class="tl-item"><span class="d">Day 5</span><span>Departure</span></div>
+          </div>
+          <div class="panel">
+            <h3>At a glance</h3>
+            <div class="stat"><div class="lbl">Documents</div><div class="num">3 <small>ready</small></div></div>
+            <div class="stat"><div class="lbl">Margin — live</div><div class="num">34%</div></div>
+            <div class="stat"><div class="lbl">Emails by hand</div><div class="num">0</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 REMEMBER -->
+    <section class="screen" data-i="8">
+      <div class="inner">
+        <div class="stage-head">
+          <span class="stage-num">08</span>
+          <span class="stage-title">Customer Memory</span>
+          <span class="stage-verb">Remember</span>
+        </div>
+        <p class="quote">"The atelier visit was the highlight of our year. How did you know?"</p>
+        <div class="quote-by">Guest message · Day 3 · Milan</div>
+        <div class="crm">
+          <div class="crm-head"><span>Guest profile — enriched from feedback</span><span class="ok-tag">✓ preserved</span></div>
+          <div class="crm-chips" id="crmChips">
+            <span class="crm-chip">Loves: artist studios</span>
+            <span class="crm-chip">Private dining — yes</span>
+            <span class="crm-chip">Crowds — avoid</span>
+            <span class="crm-chip">Architecture — strong</span>
+            <span class="crm-chip">Next: Venice?</span>
+          </div>
+        </div>
+        <p class="stage-sub" style="margin-top:26px">Preferences, feedback and insights flow back into the record — <strong>every trip quietly teaches the next one.</strong></p>
+      </div>
+    </section>
+
+    <!-- CLOSING -->
+    <section class="screen" data-i="9">
+      <div class="inner">
+        <div class="two-col">
+          <div class="tc human">
+            <h3>Stays human — always</h3>
+            <ul><li>Taste</li><li>Relationships</li><li>Access</li><li>The trip itself</li></ul>
+          </div>
+          <div class="tc machine">
+            <h3>Becomes invisible</h3>
+            <ul><li>intake &amp; follow-ups</li><li>confirmations &amp; documents</li><li>checklists &amp; reminders</li><li>feedback → memory</li></ul>
+          </div>
+        </div>
+        <div class="closing-motto">Collect once · Organize centrally · Reuse everywhere</div>
+        <p class="closing-line">Keeping Leggero, <em>leggero</em>.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <div class="disclaimer">Concept prototype · Simulated data · Hypotheses to validate together — Lorenzo De Filippis</div>
+    <div class="nav-btns">
+      <button class="nav-btn" id="prevBtn" aria-label="Previous">←</button>
+      <button class="nav-btn" id="nextBtn" aria-label="Next">→</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var screens=[].slice.call(document.querySelectorAll('.screen'));
+  var steps=[].slice.call(document.querySelectorAll('.step-n'));
+  var cur=0,max=screens.length-1;
+
+  function render(){
+    screens.forEach(function(s,i){
+      s.classList.toggle('active',i===cur);
+      s.classList.toggle('exit-left',i<cur);
+    });
+    steps.forEach(function(d,i){
+      var idx=i+1;
+      d.classList.toggle('active',idx===cur);
+      d.classList.toggle('done',idx<cur);
+    });
+    document.getElementById('prevBtn').disabled=(cur===0);
+    document.getElementById('nextBtn').disabled=(cur===max);
+    if(cur===2)runRecord();
+    if(cur===3)runSuggest();
+    if(cur===6)runLog();
+    if(cur===8)runChips();
+  }
+  function go(n){if(n<0||n>max)return;cur=n;render();}
+
+  document.getElementById('nextBtn').addEventListener('click',function(){go(cur+1)});
+  document.getElementById('prevBtn').addEventListener('click',function(){go(cur-1)});
+  document.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){go(cur+1)})});
+  steps.forEach(function(d){d.addEventListener('click',function(){go(parseInt(d.getAttribute('data-go'),10))})});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();go(cur+1);}
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+  });
+
+  document.querySelectorAll('.chip').forEach(function(c){c.addEventListener('click',function(){c.classList.toggle('on')})});
+
+  var recDone=false;
+  function runRecord(){
+    if(recDone)return;recDone=true;
+    var rows=document.querySelectorAll('.rec-row');
+    rows.forEach(function(r,i){setTimeout(function(){r.classList.add('show')},400+i*380)});
+    setTimeout(function(){document.getElementById('recMeta').classList.add('show')},400+rows.length*380);
+  }
+
+  var sugDone=false;
+  function runSuggest(){
+    if(sugDone)return;sugDone=true;
+    document.querySelectorAll('.sugg').forEach(function(s,i){
+      setTimeout(function(){s.classList.add('show')},400+i*340);
+    });
+  }
+
+  document.querySelectorAll('.cur-item').forEach(function(s){
+    var yes=s.querySelector('.mini.yes'),no=s.querySelector('.mini.no');
+    yes.addEventListener('click',function(){s.classList.add('approved')});
+    no.addEventListener('click',function(){s.classList.add('cut')});
+  });
+
+  document.getElementById('guestApprove').addEventListener('click',function(){
+    var st=document.getElementById('stamp');
+    if(!st.classList.contains('show')){st.classList.add('show');
+      setTimeout(function(){go(cur+1)},1100);
+    } else {go(cur+1);}
+  });
+
+  var logDone=false;
+  function runLog(){
+    if(logDone)return;logDone=true;
+    var ls=document.querySelectorAll('#log .log-line');
+    ls.forEach(function(l,i){setTimeout(function(){l.classList.add('show')},450+i*600)});
+    setTimeout(function(){document.getElementById('logMeta').classList.add('show')},450+ls.length*600);
+  }
+
+  var chipsDone=false;
+  function runChips(){
+    if(chipsDone)return;chipsDone=true;
+    document.querySelectorAll('#crmChips .crm-chip').forEach(function(c,i){
+      setTimeout(function(){c.classList.add('show')},500+i*260);
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
